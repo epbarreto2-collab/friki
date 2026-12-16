@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FRIKI by Pizza Express | Menú Oficial y Pedidos</title>
+    <title>FRIKI | Pizza & Food - Menú Oficial y Pedidos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Mapa interactivo Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,14 +17,16 @@
     <header class="navbar">
         <div class="container nav-content">
             <a href="#inicio" class="logo-wrap">
-                <span class="logo-main">FRIKI</span>
-                <span class="logo-sub">by PIZZA <span class="express-tag">EXPRESS</span></span>
+                <img src="logo-friki.png" alt="FRIKI Pizza & Food" class="nav-logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                <span class="logo-fallback" style="display:none;">
+                    <span class="logo-main">friki</span>
+                    <span class="logo-sub">PIZZA &amp; FOOD</span>
+                </span>
             </a>
 
             <nav class="nav-links" id="nav-links">
                 <a href="#inicio">Inicio</a>
                 <a href="#menu">Menú</a>
-                <a href="#combos">Combos</a>
                 <a href="#reservas">Reservas</a>
                 <a href="#ubicacion">Ubicación</a>
             </nav>
@@ -47,7 +51,7 @@
         <div class="hero-overlay"></div>
         <div class="container hero-grid">
             <div class="hero-content">
-                <div class="promo-pill">🔥 Masa Regular o Masa Fina a tu elección</div>
+                <div class="promo-pill">🔥 Pizzas, Alitas, Costillas y Combos</div>
                 <h1>EL SABOR QUE TE HACE <span class="text-yellow">FELIZ</span></h1>
                 <p>Pizzas artesanales cargadas de sabor, alitas BBQ o maracuyá, costillas, hamburguesas, lasañas y combos irresistibles directo a tu mesa o domicilio.</p>
                 <div class="hero-buttons">
@@ -60,7 +64,9 @@
                 </div>
             </div>
             <div class="hero-logo-card">
-                <img src="logo-friki.png" alt="Logo FRIKI by Pizza Express" onerror="this.style.display='none'">
+                <div class="brand-emblem-box">
+                    <img src="logo-friki.png" alt="Logo FRIKI Pizza & Food">
+                </div>
             </div>
         </div>
         <div class="bottom-orange-stripe"></div>
@@ -72,7 +78,7 @@
             <div class="section-header">
                 <span class="kicker">NUESTRA CARTA</span>
                 <h2>MENÚ FRIKI</h2>
-                <p>Elige el tamaño de tu pizza, selecciona tus combos o entradas y envía tu pedido directo por WhatsApp.</p>
+                <p>Elige el tamaño de tu pizza, selecciona tus combos o entradas y calcula tu envío en el mapa.</p>
             </div>
 
             <!-- Filtros y Buscador -->
@@ -91,17 +97,12 @@
                 </div>
             </div>
 
-            <!-- Nota de masas -->
-            <div class="crust-banner" id="crust-banner">
-                🍕 <strong>¡Personaliza tu pizza!</strong> Puedes elegir entre <strong>Masa Regular</strong> o <strong>Masa Fina</strong> en todas nuestras variedades.
-            </div>
-
             <!-- Grid de productos -->
             <div class="menu-grid" id="menu-grid"></div>
         </div>
     </section>
 
-    <!-- SECCIÓN RESERVAS Y PEDIDOS RÁPIDOS -->
+    <!-- SECCIÓN RESERVAS Y UBICACIÓN DEL LOCAL -->
     <section id="reservas" class="section reserve-section">
         <div class="container">
             <div class="reserve-box">
@@ -147,13 +148,12 @@
         </div>
     </section>
 
-    <!-- FOOTER CON FRANJA NARANJA/ROJA COMO EL MENÚ ORIGINAL -->
+    <!-- FOOTER -->
     <footer id="ubicacion" class="footer">
         <div class="container footer-grid">
             <div>
                 <div class="logo-wrap" style="margin-bottom: 0.75rem;">
-                    <span class="logo-main">FRIKI</span>
-                    <span class="logo-sub">by PIZZA <span class="express-tag">EXPRESS</span></span>
+                    <img src="logo-friki.png" alt="FRIKI Pizza & Food" class="footer-logo-img">
                 </div>
                 <p>Pizzas, alitas, costillas, hamburguesas y combos para compartir.</p>
             </div>
@@ -169,6 +169,7 @@
                     <span>VISA</span>
                     <span>MasterCard</span>
                     <span>Diners Club</span>
+                    <span>Transferencia</span>
                     <span>Efectivo</span>
                 </div>
             </div>
@@ -182,42 +183,146 @@
         </div>
     </footer>
 
-    <!-- CARRITO LATERAL -->
+    <!-- CARRITO LATERAL CON MAPA DE DELIVERY Y PAGO POSTERIOR -->
     <div class="cart-overlay" id="cart-overlay"></div>
     <aside class="cart-drawer" id="cart-drawer">
         <div class="cart-header">
             <h3>🛒 TU PEDIDO FRIKI</h3>
-            <button id="close-cart-btn" class="close-btn" aria-label="Cerrar">✕</button>
+            <div class="cart-header-actions">
+                <button type="button" id="clear-cart-btn" class="clear-cart-btn hidden" title="Vaciar todo el pedido">
+                    🗑️ Vaciar
+                </button>
+                <button id="close-cart-btn" class="close-btn" aria-label="Cerrar">✕</button>
+            </div>
         </div>
 
-        <div class="cart-items" id="cart-items"></div>
+        <!-- PASO 1: CARRITO + MAPA DE DELIVERY -->
+        <div class="cart-scroll-body" id="cart-step-order">
+            <div class="cart-items" id="cart-items"></div>
 
-        <div class="cart-footer">
-            <div class="order-options">
-                <label for="order-type">Tipo de Entrega:</label>
+            <div class="cart-config-box">
+                <label for="order-type">1. Tipo de Entrega:</label>
                 <select id="order-type">
-                    <option value="A Domicilio (Delivery)">🛵 A Domicilio (Delivery)</option>
-                    <option value="Retiro en Local">🛍️ Retiro en Local</option>
-                    <option value="Comer en Restaurante">🍽️ Comer en Restaurante</option>
+                    <option value="delivery">🛵 A Domicilio (Delivery con Mapa)</option>
+                    <option value="retiro">🛍️ Retiro en Local ($0.00 envío)</option>
+                    <option value="mesa">🍽️ Comer en Restaurante ($0.00 envío)</option>
                 </select>
-                <select id="crust-pref">
-                    <option value="Masa Regular">🍕 Masa Regular (para pizzas)</option>
-                    <option value="Masa Fina">🍕 Masa Fina (para pizzas)</option>
-                </select>
-                <input type="text" id="customer-note" placeholder="Dirección, referencia, salsa de alitas o notas...">
+
+                <!-- SECCIÓN DEL MAPA INTERACTIVO PARA DELIVERY -->
+                <div id="delivery-map-section" class="map-box">
+                    <div class="map-top-bar">
+                        <span>📍 Marca tu ubicación de entrega:</span>
+                        <button type="button" id="locate-me-btn" class="gps-btn">📡 Usar mi GPS</button>
+                    </div>
+                    <div id="delivery-map"></div>
+                    <div class="map-legend">
+                        <span>🔴 Local FRIKI</span>
+                        <span>🟡 Tu punto de entrega (arrastra o toca el mapa)</span>
+                    </div>
+                    <div class="distance-info" id="distance-info">
+                        Toca en el mapa o pulsa <strong>"Usar mi GPS"</strong> para calcular el costo de envío.
+                    </div>
+                </div>
+
+                <label for="customer-name">2. Tus Datos y Referencia:</label>
+                <input type="text" id="customer-name" placeholder="Tu nombre completo *">
+                <input type="text" id="customer-note" placeholder="Color de casa, calle transversal, salsa de alitas...">
+            </div>
+        </div>
+
+        <!-- PIE DEL PASO 1: RESUMEN DE TOTALES -->
+        <div class="cart-footer" id="cart-footer-order">
+            <div class="totals-breakdown">
+                <div class="total-line">
+                    <span>Subtotal comida:</span>
+                    <span id="cart-subtotal-price">$0.00</span>
+                </div>
+                <div class="total-line" id="delivery-fee-row">
+                    <span>Envío estimado (<span id="delivery-km-label">-- km</span>):</span>
+                    <span id="cart-delivery-price">$0.00</span>
+                </div>
+                <div class="cart-total">
+                    <span>TOTAL ESTIMADO:</span>
+                    <strong id="cart-total-price">$0.00</strong>
+                </div>
             </div>
 
-            <div class="cart-total">
-                <span>TOTAL A PAGAR:</span>
-                <strong id="cart-total-price">$0.00</strong>
+            <button id="confirm-order-btn" class="btn btn-red btn-full" disabled>
+                Confirmar Pedido y Elegir Pago →
+            </button>
+        </div>
+
+        <!-- PASO 2: PANTALLA POST-PEDIDO PARA PAGAR DESPUÉS SIN CANCELAR LA ORDEN -->
+        <div class="cart-scroll-body hidden" id="cart-step-payment">
+            <div class="order-success-card">
+                <div class="success-badge">✅ PEDIDO REGISTRADO</div>
+                <h4>Orden <span id="generated-order-id">#FRIKI-0000</span></h4>
+                <p>Tu orden ya está lista para enviarse a cocina. <strong>No se cancelará</strong> mientras eliges cómo deseas pagarla.</p>
+                <div class="summary-pill">
+                    Total a pagar: <strong id="final-pay-amount">$0.00</strong>
+                </div>
             </div>
 
-            <button id="send-whatsapp-btn" class="btn btn-red btn-full" disabled>
-                Enviar Pedido por WhatsApp
+            <!-- Paso A: Enviar por WhatsApp al local -->
+            <div class="post-step-box">
+                <h5>📲 Paso 1: Envía tu orden al local</h5>
+                <p>Haz clic abajo para que nuestro equipo reciba tu pedido y tu ubicación exacta en el mapa.</p>
+                <button id="send-whatsapp-btn" class="btn btn-yellow btn-full">
+                    Enviar Pedido por WhatsApp
+                </button>
+            </div>
+
+            <!-- Paso B: Opciones de Pago Posterior -->
+            <div class="post-step-box">
+                <h5>💳 Paso 2: Elige cómo vas a pagar</h5>
+                <p>Selecciona tu método de pago preferido (puedes pagar ahora por transferencia o al recibir):</p>
+
+                <div class="payment-methods-list">
+                    <label class="pay-option">
+                        <input type="radio" name="pay-method" value="Efectivo contra entrega" checked>
+                        <div>
+                            <strong>💵 Efectivo contra entrega</strong>
+                            <small>Pagas al motorizado cuando llegue tu pedido.</small>
+                        </div>
+                    </label>
+
+                    <label class="pay-option">
+                        <input type="radio" name="pay-method" value="Transferencia Bancaria">
+                        <div>
+                            <strong>🏦 Transferencia Bancaria</strong>
+                            <small>Envía el comprobante al mismo chat de WhatsApp.</small>
+                        </div>
+                    </label>
+
+                    <label class="pay-option">
+                        <input type="radio" name="pay-method" value="Tarjeta (Visa / MasterCard / Diners)">
+                        <div>
+                            <strong>💳 Tarjeta (Visa / MasterCard / Diners)</strong>
+                            <small>Solicita datáfono inalámbrico o link de pago.</small>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Datos bancarios desplegables si elige transferencia -->
+                <div id="bank-details-box" class="bank-box hidden">
+                    <p><strong>Datos para Transferencia:</strong></p>
+                    <p id="bank-account-text">Banco Pichincha / Guayaquil • Cuenta Ahorros • Titular: FRIKI Pizza &amp; Food • RUC/CI: 0100000000</p>
+                    <button type="button" id="copy-bank-btn" class="copy-btn">📋 Copiar datos de cuenta</button>
+                </div>
+
+                <button id="notify-payment-btn" class="btn btn-red btn-full" style="margin-top: 0.85rem;">
+                    Confirmar Método de Pago por WhatsApp
+                </button>
+            </div>
+
+            <button type="button" id="back-to-order-btn" class="back-link-btn">
+                ← Volver o hacer otro pedido
             </button>
         </div>
     </aside>
 
+    <!-- Script de Leaflet para el mapa -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="script.js"></script>
 </body>
 </html>
